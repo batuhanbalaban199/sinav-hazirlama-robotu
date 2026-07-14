@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sınav Hazırlama Robotu / Exam Generator Tool</title>
+    <style>
+        :root {
+            --primary-color: #2b6cb0;
+            --primary-hover: #2c5282;
+            --bg-color: #f7fafc;
+            --card-bg: #ffffff;
+            --text-color: #2d3748;
+            --border-color: #e2e8f0;
+            --accent-color: #319795;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            padding-bottom: 60px;
+        }
+
+        header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .logo h1 {
+            font-size: 1.4rem;
+            font-weight: 600;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        .btn {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.2s;
+            font-size: 0.9rem;
+        }
+
+        .btn:hover {
+            background-color: #2c7a7b;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+        }
+
+        .btn-primary:hover {
+            background-color: var(--primary-hover);
+        }
+
+        .lang-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid white;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .app-container {
+            max-width: 1200px;
+            margin: 20px auto;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+            padding: 0 15px;
+        }
+
+        @media (min-width: 900px) {
+            .app-container {
+                grid-template-columns: 350px 1fr;
+            }
+        }
+
+        .editor-panel {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            height: fit-content;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 5px;
+            font-size: 0.9rem;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            font-size: 0.9rem;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        .question-builder {
+            margin-top: 20px;
+            border-top: 2px solid var(--border-color);
+            padding-top: 20px;
+        }
+
+        .preview-panel {
+            background: var(--card-bg);
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            min-height: 700px;
+            position: relative;
+        }
+
+        .exam-paper {
+            background: white;
+            color: black;
+        }
+
+        .exam-header {
+            border: 2px solid black;
+            padding: 15px;
+            margin-bottom: 25px;
+        }
+
+        .exam-header-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 15px;
+            border-bottom: 1px solid black;
+            padding-bottom: 10px;
+            margin-bottom: 10px;
+        }
+
+        .exam-student-info {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .student-line {
+            border-bottom: 1px dotted black;
+            padding-bottom: 2px;
+        }
+
+        #exam-questions-container {
+            counter-reset: q-counter;
+        }
+
+        .question-item {
+            position: relative;
+            margin-bottom: 25px;
+            page-break-inside: avoid;
+            padding-right: 40px;
+        }
+
+        .question-text {
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .question-text::before {
+            counter-increment: q-counter;
+            content: counter(q-counter) ". ";
+        }
+
+        /* 🖼️ Soru Görseli Alanı */
+        .question-image-wrapper {
+            margin: 10px 0;
+            text-align: left;
+        }
+
+        .question-image-wrapper img {
+            max-width: 200px; /* Sınav kağıdında taşmaması için ideal boyut */
+            max-height: 150px;
+            border: 1px solid #cbd5e0;
+            border-radius: 4px;
+            object-fit: contain;
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+            padding-left: 20px;
+        }
+
+        @media (min-width: 600px) {
+            .options-grid.two-col {
+                grid-template-columns: 1fr 1fr;
+            }
+            .options-grid.four-col {
+                grid-template-columns: 1fr 1fr 1fr 1fr;
+            }
+        }
+
+        .option-item {
+            display: flex;
+            align-items: center;
+        }
+
+        .delete-btn {
+            position: absolute;
+            top: 0;
+            right: 0;
+            background: #e53e3e;
+            color: white;
+            border: none;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            transition: background 0.2s;
+        }
+
+        .delete-btn:hover {
+            background: #c53030;
+        }
+
+        .ad-container {
+            background: #edf2f7;
+            border: 2px dashed #cbd5e0;
+            border-radius: 5px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #718096;
+            font-size: 0.8rem;
+            font-weight: bold;
+            overflow: hidden;
+            margin: 15px 0;
+            text-align: center;
+        }
+
+        .ad-banner-leaderboard {
+            width: 100%;
+            height: 90px;
+            max-width: 728px;
+            margin: 15px auto;
+        }
+
+        .ad-sidebar {
+            width: 100%;
+            height: 250px;
+            margin-top: 20px;
+        }
+
+        @media print {
+            body {
+                background: white;
+                color: black;
+                padding: 0;
+            }
+            .editor-panel, header, .ad-container, .btn, .no-print, .delete-btn {
+                display: none !important;
+            }
+            .app-container {
+                display: block;
+                padding: 0;
+                margin: 0;
+                max-width: 100%;
+            }
+            .preview-panel {
+                box-shadow: none;
+                padding: 0;
+                margin: 0;
+                border: none;
+            }
+            .question-item {
+                padding-right: 0 !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="ad-container ad-banner-leaderboard no-print">
+        <div>
+            <div>REKLAM ALANI / ADVERTISEMENT (728x90)</div>
+            <small style="font-weight: normal; font-size: 11px;">Google AdSense / Sponsor Kodu Buraya Gelecek</small>
+        </div>
+    </div>
+
+    <header class="no-print">
+        <div class="logo">
+            <h1 id="app-title">📝 Mobil Sınav Hazırlama Robotu</h1>
+        </div>
+        <div class="controls">
+            <button class="lang-btn" onclick="toggleLanguage()" id="lang-toggle-btn">EN</button>
+            <button class="btn btn-primary" onclick="window.print()" id="print-btn">🖨️ Yazdır / PDF Yap</button>
+        </div>
+    </header>
+
+    <div class="app-container">
+        
+        <div class="editor-panel no-print">
+            <h3 id="panel-settings-title" style="margin-bottom: 15px; border-bottom: 2px solid var(--primary-color); padding-bottom: 5px;">Sınav Bilgileri</h3>
+            
+            <div class="form-group">
+                <label id="lbl-school">Okul Adı</label>
+                <input type="text" id="input-school" class="form-control" value="Atatürk Anadolu Lisesi" oninput="updateHeader()">
+            </div>
+
+            <div class="form-group">
+                <label id="lbl-exam-name">Sınav Adı / Dönem</label>
+                <input type="text" id="input-exam-name" class="form-control" value="10. Sınıf Fizik Dersi 1. Dönem 1. Yazılı" oninput="updateHeader()">
+            </div>
+
+            <div class="form-group">
+                <label id="lbl-duration">Süre (Dakika)</label>
+                <input type="text" id="input-duration" class="form-control" value="40" oninput="updateHeader()">
+            </div>
+
+            <div class="question-builder">
+                <h3 id="panel-add-title" style="margin-bottom: 15px;">Yeni Soru Ekle</h3>
+                
+                <div class="form-group">
+                    <label id="lbl-q-text">Soru Metni</label>
+                    <textarea id="q-text" class="form-control" rows="3" placeholder="Soru kökünü yazın..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label id="lbl-q-image">Görsel Seç (İsteğe Bağlı)</label>
+                    <input type="file" id="q-image" class="form-control" accept="image/*">
+                </div>
+
+                <div class="form-group">
+                    <label id="lbl-q-options">Seçenekler (A, B, C, D, E)</label>
+                    <input type="text" id="opt-a" class="form-control" placeholder="A şıkkı" style="margin-bottom: 5px;">
+                    <input type="text" id="opt-b" class="form-control" placeholder="B şıkkı" style="margin-bottom: 5px;">
+                    <input type="text" id="opt-c" class="form-control" placeholder="C şıkkı" style="margin-bottom: 5px;">
+                    <input type="text" id="opt-d" class="form-control" placeholder="D şıkkı" style="margin-bottom: 5px;">
+                    <input type="text" id="opt-e" class="form-control" placeholder="E şıkkı">
+                </div>
+
+                <div class="form-group">
+                    <label id="lbl-q-cols">Seçenek Düzeni</label>
+                    <select id="q-cols" class="form-control">
+                        <option value="1">Tek Sütun (Dikey)</option>
+                        <option value="2">2 Sütunlu Yan Yana</option>
+                        <option value="4">4 Sütunlu Yan Yana</option>
+                    </select>
+                </div>
+
+                <button class="btn" style="width: 100%;" onclick="addQuestion()" id="add-q-btn">➕ Soru Ekle</button>
+            </div>
+
+            <div class="ad-container ad-sidebar">
+                <div>
+                    <div>REKLAM ALANI (300x250)</div>
+                    <small style="font-weight: normal; font-size: 11px;">Sponsor banner veya AdSense</small>
+                </div>
+            </div>
+        </div>
+
+        <div class="preview-panel">
+            <div class="exam-paper">
+                
+                <div class="exam-header">
+                    <div class="exam-header-grid">
+                        <div>
+                            <strong id="paper-school-name" style="font-size: 1.1rem;">ATATÜRK ANADOLU LİSESİ</strong>
+                            <div id="paper-exam-title" style="margin-top: 5px; font-weight: bold;">10. Sınıf Fizik Dersi 1. Dönem 1. Yazılı Sınavı</div>
+                        </div>
+                        <div class="exam-student-info">
+                            <div class="student-line" style="grid-column: span 2;"><span class="lbl-stud-name">Adı Soyadı:</span> ______________________</div>
+                            <div class="student-line"><span class="lbl-stud-no">Sınıf/No:</span> ________</div>
+                            <div class="student-line"><span class="lbl-stud-grade">Puan:</span> ________</div>
+                        </div>
+                    </div>
+                    <div style="display: flex; justify-content: space-between; font-size: 0.9rem; font-weight: bold;">
+                        <span><span id="lbl-paper-date">Tarih:</span> __ / __ / 202_</span>
+                        <span><span id="lbl-paper-duration">Süre:</span> <span id="paper-duration-val">40</span> dk</span>
+                    </div>
+                </div>
+
+                <div id="exam-questions-container">
+                    </div>
+
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const langPack = {
+            tr: {
+                appTitle: "📝 Mobil Sınav Hazırlama Robotu",
+                printBtn: "🖨️ Yazdır / PDF Yap",
+                panelSettingsTitle: "Sınav Bilgileri",
+                lblSchool: "Okul Adı",
+                lblExamName: "Sınav Adı / Dönem",
+                lblDuration: "Süre (Dakika)",
+                panelAddTitle: "Yeni Soru Ekle",
+                lblQText: "Soru Metni",
+                lblQImage: "Görsel Seç (İsteğe Bağlı)",
+                lblQOptions: "Seçenekler (A, B, C, D, E)",
+                lblQCols: "Seçenek Düzeni",
+                addQBtn: "➕ Soru Ekle",
+                studName: "Adı Soyadı:",
+                studNo: "Sınıf/No:",
+                studGrade: "Puan:",
+                paperDate: "Tarih:",
+                paperDuration: "Süre:",
+                placeholderQ: "Soru kökünü buraya yazın...",
+                placeholderA: "A şıkkı",
+                placeholderB: "B şıkkı",
+                placeholderC: "C şıkkı",
+                placeholderD: "D şıkkı",
+                placeholderE: "E şıkkı"
+            },
+            en: {
+                appTitle: "📝 Mobile-Friendly Exam Generator",
+                printBtn: "🖨️ Print / Save PDF",
+                panelSettingsTitle: "Exam Settings",
+                lblSchool: "School Name",
+                lblExamName: "Exam Title / Period",
+                lblDuration: "Duration (Minutes)",
+                panelAddTitle: "Add New Question",
+                lblQText: "Question Text",
+                lblQImage: "Select Image (Optional)",
+                lblQOptions: "Options (A, B, C, D, E)",
+                lblQCols: "Option Layout",
+                addQBtn: "➕ Add Question",
+                studName: "Name/Surname:",
+                studNo: "Class/No:",
+                studGrade: "Grade:",
+                paperDate: "Date:",
+                paperDuration: "Duration:",
+                placeholderQ: "Write the question text here...",
+                placeholderA: "Option A",
+                placeholderB: "Option B",
+                placeholderC: "Option C",
+                placeholderD: "Option D",
+                placeholderE: "Option E"
+            }
+        };
+
+        let currentLang = 'tr';
+        let uniqueIdCounter = 0;
+
+        function toggleLanguage() {
+            currentLang = currentLang === 'tr' ? 'en' : 'tr';
+            document.getElementById('lang-toggle-btn').innerText = currentLang === 'tr' ? 'EN' : 'TR';
+            
+            const pack = langPack[currentLang];
+            document.getElementById('app-title').innerText = pack.appTitle;
+            document.getElementById('print-btn').innerText = pack.printBtn;
+            document.getElementById('panel-settings-title').innerText = pack.panelSettingsTitle;
+            document.getElementById('lbl-school').innerText = pack.lblSchool;
+            document.getElementById('lbl-exam-name').innerText = pack.lblExamName;
+            document.getElementById('lbl-duration').innerText = pack.lblDuration;
+            document.getElementById('panel-add-title').innerText = pack.panelAddTitle;
+            document.getElementById('lbl-q-text').innerText = pack.lblQText;
+            document.getElementById('lbl-q-image').innerText = pack.lblQImage;
+            document.getElementById('lbl-q-options').innerText = pack.lblQOptions;
+            document.getElementById('lbl-q-cols').innerText = pack.lblQCols;
+            document.getElementById('add-q-btn').innerText = pack.addQBtn;
+
+            document.getElementById('q-text').placeholder = pack.placeholderQ;
+            document.getElementById('opt-a').placeholder = pack.placeholderA;
+            document.getElementById('opt-b').placeholder = pack.placeholderB;
+            document.getElementById('opt-c').placeholder = pack.placeholderC;
+            document.getElementById('opt-d').placeholder = pack.placeholderD;
+            document.getElementById('opt-e').placeholder = pack.placeholderE;
+
+            document.querySelectorAll('.lbl-stud-name').forEach(el => el.innerText = pack.studName);
+            document.querySelectorAll('.lbl-stud-no').forEach(el => el.innerText = pack.studNo);
+            document.querySelectorAll('.lbl-stud-grade').forEach(el => el.innerText = pack.studGrade);
+            document.getElementById('lbl-paper-date').innerText = pack.paperDate;
+            document.getElementById('lbl-paper-duration').innerText = pack.paperDuration;
+        }
+
+        function updateHeader() {
+            document.getElementById('paper-school-name').innerText = document.getElementById('input-school').value.toUpperCase();
+            document.getElementById('paper-exam-title').innerText = document.getElementById('input-exam-name').value;
+            document.getElementById('paper-duration-val').innerText = document.getElementById('input-duration').value;
+        }
+
+        function addQuestion() {
+            const text = document.getElementById('q-text').value.trim();
+            const a = document.getElementById('opt-a').value.trim();
+            const b = document.getElementById('opt-b').value.trim();
+            const c = document.getElementById('opt-c').value.trim();
+            const d = document.getElementById('opt-d').value.trim();
+            const e = document.getElementById('opt-e').value.trim();
+            const cols = document.getElementById('q-cols').value;
+            const imageFile = document.getElementById('q-image').files[0];
+
+            if(!text) {
+                alert(currentLang === 'tr' ? "Lütfen soru metni girin!" : "Please enter question text!");
+                return;
+            }
+
+            uniqueIdCounter++;
+
+            let colClass = '';
+            if(cols === '2') colClass = 'two-col';
+            if(cols === '4') colClass = 'four-col';
+
+            let optionsHTML = '';
+            if(a || b || c || d || e) {
+                optionsHTML = `<div class="options-grid ${colClass}">`;
+                if(a) optionsHTML += `<div class="option-item">A) ${a}</div>`;
+                if(b) optionsHTML += `<div class="option-item">B) ${b}</div>`;
+                if(c) optionsHTML += `<div class="option-item">C) ${c}</div>`;
+                if(d) optionsHTML += `<div class="option-item">D) ${d}</div>`;
+                if(e) optionsHTML += `<div class="option-item">E) ${e}</div>`;
+                optionsHTML += `</div>`;
+            }
+
+            // Eğer görsel varsa Base64 oku, yoksa direkt oluştur
+            if (imageFile) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const imageHTML = `<div class="question-image-wrapper"><img src="${e.target.result}" alt="Soru Görseli"></div>`;
+                    buildAndAppendQuestion(uniqueIdCounter, text, imageHTML, optionsHTML);
+                };
+                reader.readAsDataURL(imageFile);
+            } else {
+                buildAndAppendQuestion(uniqueIdCounter, text, '', optionsHTML);
+            }
+        }
+
+        function buildAndAppendQuestion(id, text, imageHTML, optionsHTML) {
+            const container = document.getElementById('exam-questions-container');
+            const questionHTML = `
+                <div class="question-item" id="q-${id}">
+                    <button class="delete-btn no-print" onclick="deleteQuestion('${id}')">❌</button>
+                    <div class="question-text">${text}</div>
+                    ${imageHTML}
+                    ${optionsHTML}
+                </div>
+            `;
+            container.insertAdjacentHTML('beforeend', questionHTML);
+
+            // Temizleme
+            document.getElementById('q-text').value = '';
+            document.getElementById('q-image').value = '';
+            document.getElementById('opt-a').value = '';
+            document.getElementById('opt-b').value = '';
+            document.getElementById('opt-c').value = '';
+            document.getElementById('opt-d').value = '';
+            document.getElementById('opt-e').value = '';
+        }
+
+        function deleteQuestion(id) {
+            const el = document.getElementById(`q-${id}`);
+            if(el) { el.remove(); }
+        }
+    </script>
+</body>
+</html>
